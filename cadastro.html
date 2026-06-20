@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Agendamento - Cadastro</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .cadastro-box {
+            max-width: 450px; 
+            margin: 60px auto; 
+            padding: 30px;
+            background-color: #ffffff;
+            border: 1px solid #eaeaea;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        .form-group {
+            margin-bottom: 18px;
+            text-align: left;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        .form-control {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .form-control:focus {
+            border-color: #28a745;
+            outline: none;
+        }
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            background-color: #28a745; /* Cor verde para diferenciar do login */
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        .btn-submit:hover {
+            background-color: #218838;
+        }
+        .login-link {
+            display: block;
+            margin-top: 15px;
+            font-size: 14px;
+            color: #0056b3;
+            text-decoration: none;
+        }
+        .login-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="cadastro-box">
+        <h2 style="margin-bottom: 10px; color: #333;">Criar Nova Conta</h2>
+        <p style="color: #666; margin-bottom: 25px;">Preencha os campos abaixo para se registrar no sistema</p>
+        
+        <form action="processa_cadastro.php" method="POST">
+            <div class="form-group">
+                <label for="nome">Nome Completo</label>
+                <input type="text" id="nome" name="nome" class="form-control" placeholder="Ex: João Silva" required>
+            </div>
+
+            <div class="form-group">
+                <label for="email">E-mail Corporativo/Estudantil</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="Ex: joao@escola.com" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="senha">Senha de Acesso</label>
+                <input type="password" id="senha" name="senha" class="form-control" placeholder="Mínimo 6 caracteres" minlength="6" required>
+            </div>
+
+            <div class="form-group">
+                <label for="id_perfil">Perfil do Usuário</label>
+                <select id="id_perfil" name="id_perfil" class="form-control" required>
+                    <option value="" disabled selected>Selecione seu perfil...</option>
+                    <option value="1">Aluno</option>
+                    <option value="2">Professor / Funcionário</option>
+                    <option value="3">Equipe Pedagógica</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="btn-submit">Registrar Conta</button>
+        </form>
+
+        <a href="login.html" class="login-link">Já possui uma conta? Faça Login</a>
+    </div>
+</body>
+</html>

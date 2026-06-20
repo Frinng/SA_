@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solicitação de Atendimento</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <style>
+        .modal-overlay {
+            display: none; 
+            position: fixed; 
+            top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0, 0, 0, 0.7); 
+            z-index: 1000; 
+            justify-content: center; 
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 600px;">
+        <div class="nav-bar">
+            <h2>Novo Agendamento</h2>
+            <div class="nav-links"><a href="aluno_dash.html">Voltar ao Painel</a></div>
+        </div>
+
+        <h3 style="color: #2980b9;">Fluxo Simplificado</h3>
+        
+        <form id="formAgendamento">
+            <div class="form-group">
+                <label for="motivo">1. Clique para selecionar o Motivo:</label>
+                <select id="motivo" name="motivo" required>
+                    <option value="">-- Selecione --</option>
+                    <option value="estudos">Dificuldade de Aprendizagem | Estudos</option>
+                    <option value="pessoal">Problemas Pessoais | Emocionais</option>
+                    <option value="orientacao">Orientação de Carreira | Profissional</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="horario">2. Clique para escolher a Data e Horário disponível:</label>
+                <select id="horario" name="horario" required>
+                    <option value="">-- Selecione um horário livre --</option>
+                    <option value="23-09">23/06/2026 - 09:00 (Prof. Carlos)</option>
+                    <option value="23-15">23/06/2026 - 15:00 (Profª. Mariana)</option>
+                    <option value="24-10">24/06/2026 - 10:00 (Prof. Carlos)</option>
+                </select>
+            </div>
+
+            <div style="margin-top: 30px;">
+                <button type="submit" class="btn" style="width: 100%; padding: 12px;">3. Clique para Confirmar Agendamento</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="modal-overlay" id="modalSucesso">
+        <div class="card" style="max-width: 400px; text-align: center; margin: 0 20px;">
+            <p style="color: #555; margin-bottom: 25px; line-height: 1.5;">Seu agendamento foi solicitado com sucesso. Aguarde a confirmação da coordenação no seu painel.</p>
+            <a href="aluno_dash.html" class="btn" style="display: block; text-align: center;">Voltar ao Painel</a>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('formAgendamento').addEventListener('submit', function(e) {
+            e.preventDefault(); 
+
+            const formData = new FormData(this);
+
+            fetch('agendamento.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.status === 401) {
+                    window.location.href = 'login.html';
+                    throw new Error('Sessão expirada');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.sucesso) {
+                    // Exibe o pop-up com o visual do seu site
+                    document.getElementById('modalSucesso').style.display = 'flex';
+                } else {
+                    alert("Atenção: " + data.erro);
+                }
+            })
+            .catch(error => {
+                console.error("Erro na requisição:", error);
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prontuário / Ata Confidencial</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <style>
+        /* Fundo escuro do Modal */
+        .modal-overlay {
+            display: none; 
+            position: fixed; 
+            top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0, 0, 0, 0.7); 
+            z-index: 1000; 
+            justify-content: center; 
+            align-items: center;
+        }
+        /* Ícone dinâmico do Modal */
+        .modal-icon {
+            font-size: 50px; 
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 700px;">
+        <div class="nav-bar">
+            <h2>Relatório do Atendimento</h2>
+            <div class="nav-links"><a href="pedagogo_dash.html">Voltar ao Painel</a></div>
+        </div>
+
+        <div class="card">
+            <h3> Dados do Atendimento Atual</h3>
+            <p><strong>Aluno sob Atendimento:</strong> <span id="info_aluno">Carregando...</span></p>
+            <p><strong>Data da Sessão:</strong> <span id="info_data">Carregando...</span></p>
+            <p><strong>Pedagogo Responsável:</strong> <span id="info_pedagogo">Carregando...</span></p>
+        </div>
+
+        <form id="formProntuario">
+            <input type="hidden" id="id_agendamento" name="id_agendamento">
+
+            <div class="form-group">
+                <label for="parecer">Parecer Técnico / Evolução Pedagógica do Aluno:</label>
+                <textarea id="parecer" name="parecer" rows="8" placeholder="Digite aqui o histórico do atendimento..." required></textarea>
+            </div>
+
+            <div class="lgpd-box">
+                <strong>Restrição de Acesso e Privacidade</strong><br>
+                Este documento contém dados pessoais sensíveis e de saúde/desenvolvimento de menor de idade. O armazenamento é estritamente confidencial.
+            </div>
+
+            <div style="margin-top: 25px; display: flex; gap: 15px;">
+                <button type="submit" class="btn" style="background-color: #2ecc71;">Salvar Parecer Técnico</button>
+                <a href="pedagogo_dash.html" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="modal-overlay" id="modalResposta">
+        <div class="card" style="max-width: 400px; text-align: center; margin: 0 20px;">
+            <div id="modalIcone" class="modal-icon">✔</div>
+            <h3 id="modalTitulo" style="font-size: 24px; margin-bottom: 15px;">Aviso</h3>
+            <p id="modalMensagem" style="color: #555; margin-bottom: 25px; line-height: 1.5;">Mensagem carregada via JS</p>
+            <button id="modalBotao" class="btn" style="display: block; width: 100%;">Entendi</button>
+        </div>
+    </div>
+
+    <script>
+        // Captura o ID da URL (ex: prontuario.html?id=1)
+        const urlParams = new URLSearchParams(window.location.search);
+        const idAgendamento = urlParams.get('id');
+
+        // Função Master para chamar Modais bonitos
+        function mostrarModal(titulo, mensagem, corTema, icone, redirecionar = false) {
+            document.getElementById('modalIcone').innerText = icone;
+            document.getElementById('modalIcone').style.color = corTema;
+            
+            document.getElementById('modalTitulo').innerText = titulo;
+            document.getElementById('modalTitulo').style.color = corTema;
+            
+            document.getElementById('modalMensagem').innerText = mensagem;
+            
+            document.getElementById('modalResposta').style.display = 'flex';
+            
+            // Ação do botão: Voltar pro painel ou só fechar o aviso
+            document.getElementById('modalBotao').onclick = function() { 
+                if(redirecionar) {
+                    window.location.href = 'pedagogo_dash.html';
+                } else {
+                    document.getElementById('modalResposta').style.display = 'none'; 
+                }
+            }
+        }
+
+        // Carrega os dados reais do banco para a tela
+        if (idAgendamento) {
+            document.getElementById('id_agendamento').value = idAgendamento;
+            
+            fetch(`prontuario.php?id=${idAgendamento}`)
+                .then(res => res.json())
+                .then(res => {
+                    if (res.sucesso) {
+                        document.getElementById('info_aluno').innerText = res.dados.nome_aluno;
+                        document.getElementById('info_data').innerText = res.dados.data_sessao;
+                        document.getElementById('info_pedagogo').innerText = res.dados.nome_pedagogo;
+                    } else {
+                        mostrarModal('Erro ao Carregar', res.erro, '#e74c3c', '✖', true);
+                    }
+                })
+                .catch(error => {
+                    console.error("Erro no Fetch GET:", error);
+                    mostrarModal('Erro no Servidor', 'Não foi possível se comunicar com o banco.', '#e74c3c', '✖', true);
+                });
+        } else {
+            mostrarModal('Acesso Inválido', 'Nenhum agendamento selecionado.', '#e74c3c', '✖', true);
+        }
+
+        // ENVIA OS DADOS PARA O PHP SALVAR
+        document.getElementById('formProntuario').addEventListener('submit', function(e) {
+            e.preventDefault(); // Impede a tela de piscar/recarregar
+
+            const formData = new FormData(this);
+
+            fetch('prontuario.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.sucesso) {
+                    mostrarModal('Sucesso!', data.mensagem, '#27ae60', '✔', true);
+                } else {
+                    mostrarModal('Erro', data.erro, '#e74c3c', '✖', false);
+                }
+            })
+            .catch(error => {
+                console.error("Erro no Fetch POST:", error);
+                mostrarModal('✖ Erro Crítico', 'Falha ao salvar os dados. Tente novamente.', '#e74c3c', '✖', false);
+            });
+        });
+    </script>
+</body>
+</html>

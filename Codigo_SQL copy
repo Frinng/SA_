@@ -1,0 +1,137 @@
+DROP DATABASE  SA_ATUAL;
+
+CREATE DATABASE SA_ATUAL;
+USE SA_ATUAL;
+
+CREATE TABLE perfis (
+    id_perfil INT PRIMARY KEY AUTO_INCREMENT,
+    nome_perfil VARCHAR(50) NOT NULL UNIQUE
+);
+
+CREATE TABLE usuarios (
+    id_usuario INT PRIMARY KEY AUTO_INCREMENT,
+    nome VARCHAR(100) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    senha VARCHAR(255) NOT NULL,
+    id_perfil INT NOT NULL,
+    data_cadastro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_perfil) REFERENCES perfis(id_perfil)
+);
+
+CREATE TABLE motivos_atendimento (
+    id_motivo INT PRIMARY KEY AUTO_INCREMENT,
+    descricao_motivo VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE disponibilidades (
+    id_disponibilidade INT PRIMARY KEY AUTO_INCREMENT,
+    id_pedagogo INT NOT NULL,
+    data_disponivel DATE NOT NULL,
+    hora_inicio TIME NOT NULL,
+    hora_fim TIME NOT NULL,
+    disponivel BOOLEAN DEFAULT TRUE,
+    FOREIGN KEY (id_pedagogo) REFERENCES usuarios(id_usuario),
+    CONSTRAINT chk_perfil_pedagogo CHECK (id_pedagogo IS NOT NULL)
+);
+
+CREATE TABLE agendamentos (
+    id_agendamento INT PRIMARY KEY AUTO_INCREMENT,
+    id_aluno INT NOT NULL,
+    id_solicitante INT NOT NULL,
+    id_pedagogo INT NOT NULL,
+    id_motivo INT NOT NULL,
+    data_hora_agendada DATETIME NOT NULL,
+    status_atendimento ENUM('Pendente', 'Confirmado', 'Reagendado', 'Concluído') DEFAULT 'Pendente',
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    data_atualizacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_aluno) REFERENCES usuarios(id_usuario),
+    FOREIGN KEY (id_solicitante) REFERENCES usuarios(id_usuario),
+    FOREIGN KEY (id_pedagogo) REFERENCES usuarios(id_usuario),
+    FOREIGN KEY (id_motivo) REFERENCES motivos_atendimento(id_motivo)
+);
+
+CREATE TABLE prontuarios (
+    id_prontuario INT PRIMARY KEY AUTO_INCREMENT,
+    id_agendamento INT NOT NULL UNIQUE,
+    parecer_tecnico TEXT NOT NULL,
+    data_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_agendamento) REFERENCES agendamentos(id_agendamento)
+);
+
+CREATE TABLE notificacoes (
+    id_notificacao INT PRIMARY KEY AUTO_INCREMENT,
+    id_usuario INT NOT NULL,
+    mensagem TEXT NOT NULL,
+    lida BOOLEAN DEFAULT FALSE,
+    data_envio TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+);
+
+SELECT 
+    a.data_hora_agendada AS 'Data/Hora',
+    m.descricao_motivo AS 'Motivo',
+    u.nome AS 'Pedagogo Responsável',
+    a.status_atendimento AS 'Status'
+FROM agendamentos a
+JOIN motivos_atendimento m ON a.id_motivo = m.id_motivo
+JOIN usuarios u ON a.id_pedagogo = u.id_usuario
+WHERE a.id_aluno = 1;
+
+SELECT 
+    TIME(a.data_hora_agendada) AS 'Horário',
+    aluno.nome AS 'Aluno',
+    solicitante.nome AS 'Encaminhado por',
+    m.descricao_motivo AS 'Motivo do Atendimento',
+    a.status_atendimento AS 'Status'
+FROM agendamentos a
+JOIN usuarios aluno ON a.id_aluno = aluno.id_usuario
+JOIN usuarios solicitante ON a.id_solicitante = solicitante.id_usuario
+JOIN motivos_atendimento m ON a.id_motivo = m.id_motivo
+WHERE a.id_pedagogo = 3
+  AND DATE(a.data_hora_agendada) = '2026-06-22'
+ORDER BY a.data_hora_agendada ASC;
+
+INSERT INTO perfis (nome_perfil) VALUES 
+('Aluno'), 
+('Professor/Funcionário'), 
+('Equipe Pedagógica');
+
+INSERT INTO motivos_atendimento (descricao_motivo) VALUES 
+('Orientação de TCC'), 
+('Apoio Emocional'), 
+('Dificuldades de Aprendizagem'),
+('Problemas de Frequência');
+
+INSERT INTO usuarios (nome, email, senha, id_perfil) VALUES 
+('Ana Souza (Aluna)', 'ana@escola.com', '1234', 1),
+('Mariana Costa (Pedagoga)', 'mariana@escola.com', '1234', 3);
+
+INSERT INTO disponibilidades (id_pedagogo, data_disponivel, hora_inicio, hora_fim) VALUES 
+(2, '2026-06-22', '14:00:00', '15:00:00'),
+(2, '2026-06-22', '15:00:00', '16:00:00');
+
+INSERT INTO agendamentos (
+    id_aluno,
+    id_solicitante,
+    id_pedagogo,
+    id_motivo,
+    data_hora_agendada,
+    status_atendimento
+) VALUES 
+(1, 2, 3, 3, '2026-06-22 14:00:00', 'Confirmado');
+
+UPDATE disponibilidades
+SET disponivel = FALSE
+WHERE id_pedagogo = 3
+  AND data_disponivel = '2026-06-22'
+  AND hora_inicio = '14:00:00';
+
+INSERT INTO prontuarios (id_agendamento, parecer_tecnico) VALUES 
+(1, 'A aluna Ana apresenta dificuldades na fixação de lógica de programação estruturada. Recomendado plano de monitoria.');
+
+UPDATE agendamentos
+SET status_atendimento = 'Concluído'
+WHERE id_agendamento = 1;
+
+INSERT INTO notificacoes (id_usuario, mensagem) VALUES 
+(1, 'Seu atendimento pedagógico do dia 22/06 foi concluído. Verifique o seu histórico.');

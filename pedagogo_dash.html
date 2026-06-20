@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel da Equipe Pedagógica</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <style>
+        .modal-overlay {
+            display: none; 
+            position: fixed; 
+            top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0, 0, 0, 0.7); 
+            z-index: 1000; 
+            justify-content: center; 
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="nav-bar">
+            <h2>Painel Pedagógico</h2>
+            <div class="nav-links">
+                <span id="nome_pedagogo" style="font-weight: bold; color: #555; margin-right: 15px;">Carregando...</span>
+                <a href="logout.php" class="btn-danger" style="padding: 6px 12px; color: white; border-radius: 4px; text-decoration: none; font-size: 14px;">Sair</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Fila de Atendimento do Dia</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Horário</th>
+                        <th>Aluno</th>
+                        <th>Motivo da Solicitação</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela_atendimentos">
+                    <tr><td colspan="6" style="text-align: center; color: #666;">Buscando fila de atendimentos...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3>Cadastrar Novos Horários Disponíveis (RF03)</h3>
+            <form id="formDisponibilidade">
+                <div class="flex-row">
+                    <div class="form-group flex-item">
+                        <label for="nova-data">Data:</label>
+                        <input type="date" id="nova-data" name="nova_data" required>
+                    </div>
+                    <div class="form-group flex-item">
+                        <label for="novo-horario">Horário de Início:</label>
+                        <input type="time" id="novo-horario" name="novo_horario" required>
+                    </div>
+                    <div class="align-end">
+                        <button type="submit" class="btn">Disponibilizar Horário</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalResposta">
+        <div class="card" style="max-width: 400px; text-align: center; margin: 0 20px;">
+            <h3 id="modalTitulo" style="font-size: 24px; margin-bottom: 15px;">Aviso</h3>
+            <p id="modalMensagem" style="color: #555; margin-bottom: 25px; line-height: 1.5;">Mensagem carregada via JS</p>
+            <button class="btn" style="display: inline-block; width: 100%;" onclick="document.getElementById('modalResposta').style.display='none'">OK, Entendi</button>
+        </div>
+    </div>
+
+    <script>
+        // Função auxiliar para exibir o modal customizado
+        function mostrarModal(titulo, mensagem, corTema) {
+            document.getElementById('modalTitulo').innerText = titulo;
+            document.getElementById('modalTitulo').style.color = corTema;
+            document.getElementById('modalMensagem').innerText = mensagem;
+            document.getElementById('modalResposta').style.display = 'flex';
+        }
+
+        // 1. CARREGA OS DADOS DO DASHBOARD
+        function carregarDashboard() {
+            fetch('pedagogo_dash.php')
+                .then(response => {
+                    if (response.status === 401) {
+                        window.location.href = 'login.html';
+                        throw new Error('Sessão expirada ou não autorizado');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    document.getElementById('nome_pedagogo').innerText = 'Olá, ' + data.nome;
+
+                    const tbody = document.getElementById('tabela_atendimentos');
+                    tbody.innerHTML = '';
+
+                    if (data.atendimentos && data.atendimentos.length > 0) {
+                        data.atendimentos.forEach(agendamento => {
+                            let statusColor = agendamento.status_atendimento === 'Confirmado' ? 'color: #27ae60; font-weight:bold;' : 'color: #e67e22;';
+                            
+                            tbody.innerHTML += `
+                                <tr>
+                                    <td>${agendamento.data_formatada}</td>
+                                    <td><strong>${agendamento.horario_formatado}</strong></td>
+                                    <td>${agendamento.nome_aluno}</td>
+                                    <td>${agendamento.descricao_motivo}</td>
+                                    <td style="${statusColor}">${agendamento.status_atendimento}</td>
+                                    <td>
+                                        <a href="prontuario.html?id=${agendamento.id_agendamento}" class="btn" style="padding: 6px 12px; font-size: 13px;">Ver Prontuário</a>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                    } else {
+                        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #666; font-style: italic;">Nenhum atendimento na fila.</td></tr>`;
+                    }
+                })
+                .catch(error => console.error("Erro:", error));
+        }
+
+        // 2. ENVIA O NOVO HORÁRIO (FORMULÁRIO)
+        document.getElementById('formDisponibilidade').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+
+            fetch('pedagogo_dash.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.sucesso) {
+                    
+                    mostrarModal('Sucesso!', data.mensagem, '#27ae60');
+                    this.reset(); // Limpa o formulário após o sucesso
+                } else {
+                    
+                    mostrarModal('Atenção', data.erro, '#e74c3c');
+                }
+            })
+            .catch(error => {
+                console.error("Erro no cadastro:", error);
+                mostrarModal('✖ Erro Crítico', 'Falha ao processar os dados com o servidor.', '#e74c3c');
+            });
+        });
+
+        // Executa ao carregar a página
+        carregarDashboard();
+    </script>
+</body>
+</html>

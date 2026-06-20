@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard do Aluno</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="nav-bar">
+            <h2>Área do Aluno</h2>
+            <div class="nav-links">
+                <span id="nome_usuario" style="font-weight: bold; color: #555; margin-right: 15px;">Carregando...</span>
+                <a href="logout.php" class="btn-danger" style="padding: 6px 12px; color: white; border-radius: 4px; text-decoration: none; font-size: 14px;">Sair</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Notificações Recentes</h3>
+            <div id="box_notificacao"></div>
+        </div>
+
+        <div class="card">
+            <h3>Status do Seu Agendamento (RF04)</h3>
+            <div id="box_agendamento">
+                <p style="color: #666; font-style: italic;">Buscando informações...</p>
+            </div>
+        </div>
+
+        <div style="margin-top: 25px; text-align: left;">
+            <a href="agendamento.html" class="btn">Solicitar Novo Atendimento</a>
+        </div>
+    </div>
+
+    <script>
+        fetch('aluno_dash.php')
+            .then(response => {
+                if (response.status === 401) {
+                    window.location.href = 'login.html';
+                    throw new Error('Não logado');
+                }
+                return response.json();
+            })
+            .then(data => {
+                // Renderiza o nome do Aluno sem risco de virar undefined
+                document.getElementById('nome_usuario').innerText = 'Olá, ' + data.nome;
+
+                // Alerta técnico amigável caso haja erro de digitação de tabelas/colunas no PHP
+                if (data.erro_sql) {
+                    console.error("Erro na query SQL do PHP:", data.erro_sql);
+                }
+
+                const boxNotificacao = document.getElementById('box_notificacao');
+                const boxAgendamento = document.getElementById('box_agendamento');
+
+                if (data.tem_agendamento) {
+                    // Controla as notificações dinâmicas baseadas no ENUM do banco
+                    if (data.status === 'Confirmado') {
+                        boxNotificacao.innerHTML = `<div class="notification">Seu agendamento para o dia ${data.data_curta} foi confirmado com a coordenação.</div>`;
+                    } else if (data.status === 'Concluído') {
+                        boxNotificacao.innerHTML = `<div class="notification" style="background: #d4edda; border-left-color: #28a745; color: #155724;">Seu atendimento foi concluído. Verifique o seu histórico.</div>`;
+                    } else if (data.status === 'Reagendado') {
+                        boxNotificacao.innerHTML = `<div class="notification" style="background: #fff3cd; border-left-color: #ffc107; color: #856404;">Atenção: Seu horário foi alterado pela coordenação técnica.</div>`;
+                    } else {
+                        boxNotificacao.innerHTML = `<div class="notification" style="background: #e2e3e5; border-left-color: #6c757d; color: #383d41;">Sua solicitação de atendimento está aguardando análise.</div>`;
+                    }
+
+                    // Define as cores corretas das badges para cada status do banco
+                    let badge = '';
+                    if (data.status === 'Confirmado') {
+                        badge = '<span class="badge badge-success">Confirmado</span>';
+                    } else if (data.status === 'Concluído') {
+                        badge = '<span class="badge" style="background: #28a745; color: white;">Concluído</span>';
+                    } else if (data.status === 'Reagendado') {
+                        badge = '<span class="badge" style="background: #17a2b8; color: white;">Reagendado</span>';
+                    } else {
+                        badge = '<span class="badge" style="background: #ffc107; color: #333;">Pendente</span>';
+                    }
+
+                    // Injeta as informações completas mapeadas com os relacionamentos do SQL
+                    boxAgendamento.innerHTML = `
+                        <p><strong>Tipo:</strong> ${data.motivo}</p>
+                        <p><strong>Responsável:</strong> ${data.pedagogo}</p>
+                        <p><strong>Data/Hora:</strong> ${data.data_hora}</p>
+                        <p><strong>Status:</strong> ${badge}</p>
+                    `;
+                } else {
+                    boxNotificacao.innerHTML = `<div class="notification" style="background: #f8f9fa; border-left-color: #6c757d; color: #6c757d;">Você não possui notificações no momento.</div>`;
+                    boxAgendamento.innerHTML = `<p style="color: #666; font-style: italic;">Você ainda não possui nenhum atendimento técnico pedagógico agendado.</p>`;
+                }
+            })
+            .catch(error => {
+                console.error('Erro ao conectar com o arquivo aluno_dash.php:', error);
+            });
+    </script>
+</body>
+</html>
